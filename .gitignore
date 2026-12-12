@@ -12,3 +12,6 @@
 # test coverage output
 *.out
 coverage.html
+
+# raw load-test output (summaries worth keeping go in docs/experiments)
+/loadtest/out/

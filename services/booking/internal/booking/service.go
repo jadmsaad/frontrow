@@ -10,15 +10,32 @@ import (
 	"github.com/google/uuid"
 )
 
-// DefaultHoldTTL is how long a buyer has to confirm: the deadline the API
-// returns and the UI counts down.
-const DefaultHoldTTL = 10 * time.Minute
+// HoldPolicy is how long holds last (ADR 11).
+type HoldPolicy struct {
+	// TTL is how long a buyer has to confirm: the deadline the API returns
+	// and the UI counts down.
+	TTL time.Duration
+	// Grace is how much longer the Redis lock lives than the deadline.
+	// Confirms are refused once the deadline passes, so a confirm always
+	// finishes while its lock still has at least Grace left: the lock can't
+	// expire mid-confirm and let another buyer take the seat.
+	Grace time.Duration
+}
 
-// confirmGrace is how much longer the Redis lock lives than the deadline the
-// buyer sees. Confirms are refused once the deadline passes, so a confirm
-// always finishes while its lock still has at least this long left: the lock
-// can't expire mid-confirm and let another buyer take the seat (ADR 11).
-const confirmGrace = time.Minute
+// DefaultHoldPolicy is production's: 10 minutes to confirm, plus 1 minute of
+// grace. Load tests shorten both, keeping the same shape.
+var DefaultHoldPolicy = HoldPolicy{TTL: 10 * time.Minute, Grace: time.Minute}
+
+// lockTTL is how long a hold's Redis lock lives: the deadline plus the grace.
+func (p HoldPolicy) lockTTL() time.Duration { return p.TTL + p.Grace }
+
+// deadline is when h's buyer must confirm by: the lock's expiry minus the grace.
+func (p HoldPolicy) deadline(h Hold) time.Time { return h.ExpiresAt.Add(-p.Grace) }
+
+// beforeDeadline reports whether h's deadline hasn't passed. Past it, the
+// order can't be confirmed even though the lock still exists, so the lock
+// never expires during a confirm.
+func (p HoldPolicy) beforeDeadline(h Hold) bool { return time.Now().Before(p.deadline(h)) }
 
 // seatState is the fast seat state: holds and sold seats (Redis in production).
 type seatState interface {
@@ -55,14 +72,14 @@ type bookingStore interface {
 // Service holds the booking rules. Reserve and seat state stay in Redis;
 // only confirm writes to Postgres, whose UNIQUE (seat_id) is the final say.
 type Service struct {
-	state   seatState
-	store   bookingStore
-	holdTTL time.Duration
-	newID   func() string
+	state  seatState
+	store  bookingStore
+	policy HoldPolicy
+	newID  func() string
 }
 
-func NewService(state seatState, store bookingStore, holdTTL time.Duration) *Service {
-	return &Service{state: state, store: store, holdTTL: holdTTL, newID: newOrderID}
+func NewService(state seatState, store bookingStore, policy HoldPolicy) *Service {
+	return &Service{state: state, store: store, policy: policy, newID: newOrderID}
 }
 
 // newOrderID returns a UUIDv7: unique without coordination, and time-ordered,
@@ -82,8 +99,8 @@ func (s *Service) Reserve(ctx context.Context, userID string, eventID int64, sea
 	var held Hold
 	err := s.withSeatState(ctx, eventID, func() error {
 		var err error
-		// The lock outlives the buyer's deadline by confirmGrace.
-		held, err = s.state.Reserve(ctx, h, s.holdTTL+confirmGrace)
+		// The lock outlives the buyer's deadline by the grace.
+		held, err = s.state.Reserve(ctx, h, s.policy.lockTTL())
 		return err
 	})
 	if err != nil {
@@ -91,10 +108,10 @@ func (s *Service) Reserve(ctx context.Context, userID string, eventID int64, sea
 	}
 	// Only an existing hold can be past its deadline: the buyer's order can no
 	// longer be confirmed, and the seat frees up when the grace period ends.
-	if !held.beforeDeadline() {
+	if !s.policy.beforeDeadline(held) {
 		return Order{}, ErrSeatHeld
 	}
-	return held.heldOrder(), nil
+	return held.heldOrder(s.policy.deadline(held)), nil
 }
 
 // Confirm turns a held order into a booking. A retry after success returns
@@ -102,7 +119,7 @@ func (s *Service) Reserve(ctx context.Context, userID string, eventID int64, sea
 func (s *Service) Confirm(ctx context.Context, userID, orderID string, eventID int64, seat int) (Order, error) {
 	h, err := s.state.HeldBy(ctx, eventID, seat)
 	switch {
-	case err == nil && h.OrderID == orderID && h.UserID == userID && h.beforeDeadline():
+	case err == nil && h.OrderID == orderID && h.UserID == userID && s.policy.beforeDeadline(h):
 		return s.book(ctx, h)
 	case err != nil && !errors.Is(err, ErrHoldNotFound):
 		// Redis is unreachable: fail closed rather than guess.
