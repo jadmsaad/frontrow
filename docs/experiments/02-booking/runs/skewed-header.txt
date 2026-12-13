@@ -1,0 +1,4 @@
+scenario: skewed
+machine:  Mac14,2 · Apple M2 · 8 GB
+commit:   de1c225 (dirty)
+settings: defaults

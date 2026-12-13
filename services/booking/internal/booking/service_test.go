@@ -82,7 +82,7 @@ func (f *fakeStore) Inventory(ctx context.Context, eventID int64) (Inventory, er
 var errRedisDown = errors.New("connection refused")
 
 // aliceHold is a live hold by alice on event 42 seat 6, well before her deadline.
-var aliceHold = Hold{OrderID: "ord-1", EventID: 42, Seat: 6, UserID: "alice", ExpiresAt: time.Now().Add(DefaultHoldTTL + confirmGrace)}
+var aliceHold = Hold{OrderID: "ord-1", EventID: 42, Seat: 6, UserID: "alice", ExpiresAt: time.Now().Add(DefaultHoldPolicy.TTL + DefaultHoldPolicy.Grace)}
 
 func heldBy(h Hold) func(context.Context, int64, int) (Hold, error) {
 	return func(context.Context, int64, int) (Hold, error) { return h, nil }
@@ -91,7 +91,7 @@ func heldBy(h Hold) func(context.Context, int64, int) (Hold, error) {
 func noHold(context.Context, int64, int) (Hold, error) { return Hold{}, ErrHoldNotFound }
 
 func TestReserveRebuildsMissingSeatState(t *testing.T) {
-	lockExpiry := time.Now().Add(DefaultHoldTTL + confirmGrace)
+	lockExpiry := time.Now().Add(DefaultHoldPolicy.TTL + DefaultHoldPolicy.Grace)
 	calls := 0
 	state := &fakeState{
 		reserveFn: func(_ context.Context, h Hold, ttl time.Duration) (Hold, error) {
@@ -99,8 +99,8 @@ func TestReserveRebuildsMissingSeatState(t *testing.T) {
 			if calls == 1 {
 				return Hold{}, ErrInventoryMissing
 			}
-			// The lock lives confirmGrace longer than the buyer's deadline.
-			if ttl != DefaultHoldTTL+confirmGrace || h.UserID != "alice" || h.Seat != 6 {
+			// The lock lives the grace longer than the buyer's deadline.
+			if ttl != DefaultHoldPolicy.TTL+DefaultHoldPolicy.Grace || h.UserID != "alice" || h.Seat != 6 {
 				t.Errorf("reserve got hold %+v, ttl %s", h, ttl)
 			}
 			h.ExpiresAt = lockExpiry
@@ -112,7 +112,7 @@ func TestReserveRebuildsMissingSeatState(t *testing.T) {
 		},
 	}
 	store := &fakeStore{inventoryFn: func(context.Context, int64) (Inventory, error) { return Inventory{Seats: 10}, nil }}
-	svc := NewService(state, store, DefaultHoldTTL)
+	svc := NewService(state, store, DefaultHoldPolicy)
 	svc.newID = func() string { return "ord-1" }
 
 	order, err := svc.Reserve(t.Context(), "alice", 42, 6)
@@ -120,7 +120,7 @@ func TestReserveRebuildsMissingSeatState(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The order shows the buyer's deadline: the lock's expiry minus the grace.
-	want := Order{ID: "ord-1", EventID: 42, Seat: 6, UserID: "alice", Status: StatusHeld, ExpiresAt: lockExpiry.Add(-confirmGrace)}
+	want := Order{ID: "ord-1", EventID: 42, Seat: 6, UserID: "alice", Status: StatusHeld, ExpiresAt: lockExpiry.Add(-DefaultHoldPolicy.Grace)}
 	if order != want {
 		t.Errorf("order = %+v, want %+v", order, want)
 	}
@@ -141,18 +141,18 @@ func TestReserveReturnsExistingHold(t *testing.T) {
 		{
 			name:     "retry before the deadline returns the existing order",
 			existing: aliceHold,
-			want:     Order{ID: "ord-1", EventID: 42, Seat: 6, UserID: "alice", Status: StatusHeld, ExpiresAt: aliceHold.ExpiresAt.Add(-confirmGrace)},
+			want:     Order{ID: "ord-1", EventID: 42, Seat: 6, UserID: "alice", Status: StatusHeld, ExpiresAt: aliceHold.ExpiresAt.Add(-DefaultHoldPolicy.Grace)},
 		},
 		{
 			name:     "retry past the deadline, within the grace: the seat is held",
-			existing: Hold{OrderID: "ord-1", EventID: 42, Seat: 6, UserID: "alice", ExpiresAt: time.Now().Add(confirmGrace / 2)},
+			existing: Hold{OrderID: "ord-1", EventID: 42, Seat: 6, UserID: "alice", ExpiresAt: time.Now().Add(DefaultHoldPolicy.Grace / 2)},
 			wantErr:  ErrSeatHeld,
 		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			state := &fakeState{reserveFn: func(context.Context, Hold, time.Duration) (Hold, error) { return tc.existing, nil }}
-			svc := NewService(state, &fakeStore{}, DefaultHoldTTL)
+			svc := NewService(state, &fakeStore{}, DefaultHoldPolicy)
 			// The retry's new order ID loses to the existing one.
 			svc.newID = func() string { return "ord-2" }
 
@@ -204,7 +204,7 @@ func TestConfirm(t *testing.T) {
 			user: "alice",
 			state: &fakeState{heldByFn: heldBy(Hold{
 				OrderID: "ord-1", EventID: 42, Seat: 6, UserID: "alice",
-				ExpiresAt: time.Now().Add(confirmGrace / 2), // lock still alive, deadline passed
+				ExpiresAt: time.Now().Add(DefaultHoldPolicy.Grace / 2), // lock still alive, deadline passed
 			})},
 			// CreateBooking isn't set, so reaching Postgres would panic.
 			store:   &fakeStore{bookingByOrderFn: func(context.Context, string) (Booking, error) { return Booking{}, ErrBookingNotFound }},
@@ -272,7 +272,7 @@ func TestConfirm(t *testing.T) {
 					return nil
 				}
 			}
-			svc := NewService(tc.state, tc.store, DefaultHoldTTL)
+			svc := NewService(tc.state, tc.store, DefaultHoldPolicy)
 
 			got, err := svc.Confirm(t.Context(), tc.user, "ord-1", 42, 6)
 
@@ -298,7 +298,7 @@ func TestConfirmSucceedsWhenRedisFailsAfterCommit(t *testing.T) {
 	}
 	store := &fakeStore{createBookingFn: func(context.Context, NewBooking) (Booking, error) { return Booking{ID: 1}, nil }}
 
-	got, err := NewService(state, store, DefaultHoldTTL).Confirm(t.Context(), "alice", "ord-1", 42, 6)
+	got, err := NewService(state, store, DefaultHoldPolicy).Confirm(t.Context(), "alice", "ord-1", 42, 6)
 	if err != nil || got.Status != StatusConfirmed {
 		t.Fatalf("got %+v, %v; want a confirmed order", got, err)
 	}

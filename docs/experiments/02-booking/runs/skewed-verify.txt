@@ -1,0 +1,11 @@
+
+buyers told confirmed: 2000 · bookings in Postgres: 2000
+
+  ✅ seats confirmed to 2+ buyers                 0
+  ✅ confirmed with no matching booking           0
+  ✅ booked, buyer saw a timeout                  0
+  ✅ booked, buyer never told (unexplained)       0
+  ✅ map shows sold, Postgres free                0
+  ✅ Postgres booked, map shows free              0
+
+PASS: no buyer was told something untrue

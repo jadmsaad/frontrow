@@ -4,7 +4,8 @@
 // crosses the service boundary on purpose: in production, booking would create
 // inventory when it receives an "event created" message.
 //
-// It is safe to re-run. Pass -reset to wipe all data first, including bookings.
+// It is safe to re-run. Pass -reset to wipe all data first, including bookings,
+// and -seats to size the venue (the load test seeds 2,000).
 // Run it after both services' migrations. Redis seat state isn't seeded: booking
 // rebuilds it from Postgres on first use (make reset also clears it).
 package main
@@ -21,24 +22,30 @@ import (
 )
 
 const (
-	eventName  = "The Goroutines: Live"
-	venue      = "Demo Arena"
-	rows       = 10
-	seatsInRow = 10
-	priceCents = 5000
+	eventName = "The Goroutines: Live"
+	venue     = "Demo Arena"
+	// The venue's shape: rows of 20 seats, sections of 10 rows (200 seats),
+	// numbered from 101 like an arena.
+	seatsPerRow     = 20
+	seatsPerSection = 200
 )
 
 func main() {
 	reset := flag.Bool("reset", false, "delete all events, seats, and bookings first")
+	seats := flag.Int("seats", 100, "number of seats in the venue")
 	flag.Parse()
+	if *seats < 1 {
+		slog.Error("seed failed", "error", "-seats must be at least 1")
+		os.Exit(1)
+	}
 
-	if err := run(context.Background(), os.Getenv("DATABASE_URL"), *reset); err != nil {
+	if err := run(context.Background(), os.Getenv("DATABASE_URL"), *reset, *seats); err != nil {
 		slog.Error("seed failed", "error", err)
 		os.Exit(1)
 	}
 }
 
-func run(ctx context.Context, databaseURL string, reset bool) error {
+func run(ctx context.Context, databaseURL string, reset bool, seats int) error {
 	conn, err := pgx.Connect(ctx, databaseURL)
 	if err != nil {
 		return fmt.Errorf("connect: %w", err)
@@ -74,11 +81,24 @@ func run(ctx context.Context, databaseURL string, reset bool) error {
 			return fmt.Errorf("insert event: %w", err)
 		}
 
+		// Seats fill sections front to back, so idx order runs from the best
+		// seats to the worst. Prices fall in four tiers by that order; the top
+		// 10% (the most expensive) are the "hot" seats the load test targets.
 		tag, err := tx.Exec(ctx, `
 			INSERT INTO booking.seats (event_id, idx, section, row, number, price_cents)
-			SELECT $1::bigint, (r - 1) * $4::int + (n - 1), 'A', r::text, n, $2::int
-			FROM generate_series(1, $3::int) AS r, generate_series(1, $4::int) AS n`,
-			eventID, priceCents, rows, seatsInRow)
+			SELECT $1::bigint,
+			       i,
+			       (101 + i / $3::int)::text,
+			       (i % $3::int / $4::int + 1)::text,
+			       i % $4::int + 1,
+			       CASE
+			           WHEN i < $2::int * 0.10 THEN 25000
+			           WHEN i < $2::int * 0.35 THEN 15000
+			           WHEN i < $2::int * 0.65 THEN 9000
+			           ELSE 5000
+			       END
+			FROM generate_series(0, $2::int - 1) AS i`,
+			eventID, seats, seatsPerSection, seatsPerRow)
 		if err != nil {
 			return fmt.Errorf("insert seats: %w", err)
 		}

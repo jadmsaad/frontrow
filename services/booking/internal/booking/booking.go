@@ -54,7 +54,7 @@ type Seat struct {
 }
 
 // Hold is a live claim on one seat by one order. ExpiresAt is when the Redis
-// lock expires, which is confirmGrace after the deadline the buyer sees.
+// lock expires, which is HoldPolicy.Grace after the deadline the buyer sees.
 type Hold struct {
 	OrderID   string
 	EventID   int64
@@ -91,22 +91,9 @@ type Booking struct {
 	CreatedAt time.Time
 }
 
-// deadline is when the buyer must confirm by: the lock's expiry minus
-// confirmGrace (ADR 11).
-func (h Hold) deadline() time.Time {
-	return h.ExpiresAt.Add(-confirmGrace)
-}
-
-// beforeDeadline reports whether the buyer's deadline hasn't passed. Past it,
-// the order can't be confirmed even though the lock still exists, so the lock
-// never expires during a confirm.
-func (h Hold) beforeDeadline() bool {
-	return time.Now().Before(h.deadline())
-}
-
 // heldOrder is the order a live hold represents, showing the buyer's deadline.
-func (h Hold) heldOrder() Order {
-	return Order{ID: h.OrderID, EventID: h.EventID, Seat: h.Seat, UserID: h.UserID, Status: StatusHeld, ExpiresAt: h.deadline()}
+func (h Hold) heldOrder(deadline time.Time) Order {
+	return Order{ID: h.OrderID, EventID: h.EventID, Seat: h.Seat, UserID: h.UserID, Status: StatusHeld, ExpiresAt: deadline}
 }
 
 // confirmedOrder is the order once the hold's booking has committed.

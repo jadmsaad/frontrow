@@ -21,7 +21,7 @@ BOOKING_CMD := ./services/booking/cmd/booking-api
 GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 GOVULNCHECK   := go run golang.org/x/vuln/cmd/govulncheck@v1.9.0
 
-.PHONY: setup db migrate seed reset run-event run-booking test lint ci generate up-all down
+.PHONY: setup db migrate seed reset run-event run-booking test lint ci generate up-all down loadtest loadtest-down
 
 setup: db migrate seed ## Start Postgres, migrate, and seed
 
@@ -65,3 +65,11 @@ up-all: ## Run everything in containers, as in production
 
 down: ## Stop all containers (data is kept)
 	docker compose --profile apps down
+
+SCENARIO ?= skewed
+
+loadtest: ## Load-test a fresh environment: make loadtest SCENARIO=one-seat|uniform|skewed|ramp
+	loadtest/run.sh $(SCENARIO)
+
+loadtest-down: ## Stop and delete the load-test environment
+	docker compose -f loadtest/compose.yaml down -v --remove-orphans

@@ -28,7 +28,7 @@ func newService(t *testing.T) *booking.Service {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return booking.NewService(redis.NewSeatState(testredis.New(t)), postgres.NewStore(pool), booking.DefaultHoldTTL)
+	return booking.NewService(redis.NewSeatState(testredis.New(t)), postgres.NewStore(pool), booking.DefaultHoldPolicy)
 }
 
 func TestReserveConfirmFlow(t *testing.T) {
