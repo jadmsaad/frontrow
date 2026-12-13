@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"ticketmaster-mvp/services/booking/internal/booking"
+	"frontrow/services/booking/internal/booking"
 )
 
 // The verifier must flag each failure it exists to catch, and pass a clean run.

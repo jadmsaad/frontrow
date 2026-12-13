@@ -7,15 +7,18 @@
 # Startup order with the apps profile:
 #   db → event-migrate, booking-migrate → seed, event-api, booking-api
 
+# A fixed project name, so containers and volumes don't depend on the folder name.
+name: frontrow
+
 x-event: &event
   profiles: [apps]
   build:
     context: .
     args:
       CMD_PATH: ./services/event/cmd/event-api
-  image: ticketmaster/event-api
+  image: frontrow/event-api
   environment:
-    DATABASE_URL: postgres://event_api:event_api@db:5432/ticketmaster?sslmode=disable
+    DATABASE_URL: postgres://event_api:event_api@db:5432/frontrow?sslmode=disable
 
 x-booking: &booking
   profiles: [apps]
@@ -23,9 +26,9 @@ x-booking: &booking
     context: .
     args:
       CMD_PATH: ./services/booking/cmd/booking-api
-  image: ticketmaster/booking-api
+  image: frontrow/booking-api
   environment:
-    DATABASE_URL: postgres://booking_api:booking_api@db:5432/ticketmaster?sslmode=disable
+    DATABASE_URL: postgres://booking_api:booking_api@db:5432/frontrow?sslmode=disable
     REDIS_URL: redis://redis:6379/0
 
 x-api-healthcheck: &api-healthcheck
@@ -38,16 +41,16 @@ services:
   db:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: ticketmaster
-      POSTGRES_PASSWORD: ticketmaster
-      POSTGRES_DB: ticketmaster
+      POSTGRES_USER: frontrow
+      POSTGRES_PASSWORD: frontrow
+      POSTGRES_DB: frontrow
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
       - ./deploy/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ticketmaster -d ticketmaster"]
+      test: ["CMD-SHELL", "pg_isready -U frontrow -d frontrow"]
       interval: 2s
       timeout: 3s
       retries: 15
@@ -105,9 +108,9 @@ services:
       context: .
       args:
         CMD_PATH: ./cmd/seed
-    image: ticketmaster/seed
+    image: frontrow/seed
     environment:
-      DATABASE_URL: postgres://ticketmaster:ticketmaster@db:5432/ticketmaster?sslmode=disable
+      DATABASE_URL: postgres://frontrow:frontrow@db:5432/frontrow?sslmode=disable
     depends_on:
       event-migrate:
         condition: service_completed_successfully

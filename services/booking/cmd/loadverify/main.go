@@ -24,8 +24,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	goredis "github.com/redis/go-redis/v9"
 
-	"ticketmaster-mvp/services/booking/internal/booking"
-	"ticketmaster-mvp/services/booking/internal/redis"
+	"frontrow/services/booking/internal/booking"
+	"frontrow/services/booking/internal/redis"
 )
 
 // outcome is one line k6 writes: "confirmed" when a buyer was told they got

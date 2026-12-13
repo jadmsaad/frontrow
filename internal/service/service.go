@@ -33,8 +33,8 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	goredis "github.com/redis/go-redis/v9"
 
-	"ticketmaster-mvp/internal/httpx"
-	"ticketmaster-mvp/internal/postgres"
+	"frontrow/internal/httpx"
+	"frontrow/internal/postgres"
 )
 
 type Config struct {

@@ -9,8 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"ticketmaster-mvp/services/event/internal/event"
-	"ticketmaster-mvp/services/event/internal/postgres/eventdb"
+	"frontrow/services/event/internal/event"
+	"frontrow/services/event/internal/postgres/eventdb"
 )
 
 // Store is the event repository.

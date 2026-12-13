@@ -6,8 +6,8 @@ import (
 	"errors"
 	"net/http"
 
-	"ticketmaster-mvp/internal/httpx"
-	"ticketmaster-mvp/services/event/internal/event"
+	"frontrow/internal/httpx"
+	"frontrow/services/event/internal/event"
 )
 
 // eventStore is what the handler needs from the store. postgres.Store satisfies it in
