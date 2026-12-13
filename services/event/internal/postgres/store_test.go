@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"ticketmaster-mvp/internal/testdb"
-	"ticketmaster-mvp/services/event/internal/event"
-	"ticketmaster-mvp/services/event/migrations"
+	"frontrow/internal/testdb"
+	"frontrow/services/event/internal/event"
+	"frontrow/services/event/migrations"
 )
 
 func TestGetEvent(t *testing.T) {

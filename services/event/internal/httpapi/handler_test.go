@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"ticketmaster-mvp/internal/httpx/httpxtest"
-	"ticketmaster-mvp/services/event/internal/event"
+	"frontrow/internal/httpx/httpxtest"
+	"frontrow/services/event/internal/event"
 )
 
 // fakeStore lets each test plug in the store behaviour it needs. A method

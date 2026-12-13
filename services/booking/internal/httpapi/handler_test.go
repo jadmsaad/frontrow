@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"ticketmaster-mvp/internal/httpx/httpxtest"
-	"ticketmaster-mvp/services/booking/internal/booking"
+	"frontrow/internal/httpx/httpxtest"
+	"frontrow/services/booking/internal/booking"
 )
 
 // fakeLayout and fakeOrders let each test plug in the behaviour it needs. A

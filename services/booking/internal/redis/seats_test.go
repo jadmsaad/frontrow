@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"ticketmaster-mvp/internal/testredis"
-	"ticketmaster-mvp/services/booking/internal/booking"
+	"frontrow/internal/testredis"
+	"frontrow/services/booking/internal/booking"
 )
 
 const event = 42

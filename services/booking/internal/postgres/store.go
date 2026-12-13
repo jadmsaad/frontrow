@@ -11,8 +11,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"ticketmaster-mvp/services/booking/internal/booking"
-	"ticketmaster-mvp/services/booking/internal/postgres/bookingdb"
+	"frontrow/services/booking/internal/booking"
+	"frontrow/services/booking/internal/postgres/bookingdb"
 )
 
 // Constraint names from the migrations, used to tell unique violations apart.

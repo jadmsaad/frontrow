@@ -1,4 +1,4 @@
-module ticketmaster-mvp
+module frontrow
 
 go 1.27.5
 

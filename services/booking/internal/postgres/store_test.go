@@ -7,9 +7,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"ticketmaster-mvp/internal/testdb"
-	"ticketmaster-mvp/services/booking/internal/booking"
-	"ticketmaster-mvp/services/booking/migrations"
+	"frontrow/internal/testdb"
+	"frontrow/services/booking/internal/booking"
+	"frontrow/services/booking/migrations"
 )
 
 const eventID = 42

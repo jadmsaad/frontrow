@@ -11,7 +11,7 @@ import (
 
 	goredis "github.com/redis/go-redis/v9"
 
-	"ticketmaster-mvp/services/booking/internal/booking"
+	"frontrow/services/booking/internal/booking"
 )
 
 const (

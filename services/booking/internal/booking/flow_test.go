@@ -7,12 +7,12 @@ import (
 	"fmt"
 	"testing"
 
-	"ticketmaster-mvp/internal/testdb"
-	"ticketmaster-mvp/internal/testredis"
-	"ticketmaster-mvp/services/booking/internal/booking"
-	"ticketmaster-mvp/services/booking/internal/postgres"
-	"ticketmaster-mvp/services/booking/internal/redis"
-	"ticketmaster-mvp/services/booking/migrations"
+	"frontrow/internal/testdb"
+	"frontrow/internal/testredis"
+	"frontrow/services/booking/internal/booking"
+	"frontrow/services/booking/internal/postgres"
+	"frontrow/services/booking/internal/redis"
+	"frontrow/services/booking/migrations"
 )
 
 const event = 42

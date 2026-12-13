@@ -15,12 +15,12 @@ import (
 	"os"
 	"time"
 
-	"ticketmaster-mvp/internal/service"
-	"ticketmaster-mvp/services/booking/internal/booking"
-	"ticketmaster-mvp/services/booking/internal/httpapi"
-	"ticketmaster-mvp/services/booking/internal/postgres"
-	"ticketmaster-mvp/services/booking/internal/redis"
-	"ticketmaster-mvp/services/booking/migrations"
+	"frontrow/internal/service"
+	"frontrow/services/booking/internal/booking"
+	"frontrow/services/booking/internal/httpapi"
+	"frontrow/services/booking/internal/postgres"
+	"frontrow/services/booking/internal/redis"
+	"frontrow/services/booking/migrations"
 )
 
 // main is the composition root: it builds the adapters and hands them to the

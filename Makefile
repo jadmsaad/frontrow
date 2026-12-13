@@ -6,11 +6,11 @@
 #
 # Local-only credentials, matching deploy/postgres/init.sql.
 
-PG          := postgres://%s@localhost:5432/ticketmaster?sslmode=disable
+PG          := postgres://%s@localhost:5432/frontrow?sslmode=disable
 EVENT_DB    := $(subst %s,event_api:event_api,$(PG))
 BOOKING_DB  := $(subst %s,booking_api:booking_api,$(PG))
-ADMIN_DB    := $(subst %s,ticketmaster:ticketmaster,$(PG))
-TEST_DB     := postgres://ticketmaster:ticketmaster@localhost:5432/postgres?sslmode=disable
+ADMIN_DB    := $(subst %s,frontrow:frontrow,$(PG))
+TEST_DB     := postgres://frontrow:frontrow@localhost:5432/postgres?sslmode=disable
 REDIS       := redis://localhost:6379/0
 TEST_REDIS  := redis://localhost:6379/15
 

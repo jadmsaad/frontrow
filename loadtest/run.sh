@@ -56,7 +56,7 @@ echo "▶ loadverify"
 set +e
 go run ./services/booking/cmd/loadverify \
   -outcomes "$prefix-outcomes.jsonl" \
-  -db "postgres://ticketmaster:ticketmaster@localhost:15432/ticketmaster?sslmode=disable" \
+  -db "postgres://frontrow:frontrow@localhost:15432/frontrow?sslmode=disable" \
   -redis "redis://localhost:16379/0" \
   | tee "$prefix-verify.txt"
 verify_status=${PIPESTATUS[0]}

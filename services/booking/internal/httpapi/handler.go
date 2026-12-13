@@ -7,8 +7,8 @@ import (
 	"log/slog"
 	"net/http"
 
-	"ticketmaster-mvp/internal/httpx"
-	"ticketmaster-mvp/services/booking/internal/booking"
+	"frontrow/internal/httpx"
+	"frontrow/services/booking/internal/booking"
 )
 
 // Cache-Control values for the seat map (ADR 12). The layout is static per

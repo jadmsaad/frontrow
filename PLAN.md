@@ -1,12 +1,12 @@
-# Ticketmaster MVP: Plan
+# frontrow: Plan
 
 Last updated: 2026-12-12
 
-**Goal:** build a working backend MVP of Ticketmaster: not a throwaway proof of concept, but trimmed in scope. Along the way, learn how professionals build a Go backend like this and the system design behind it. Use production patterns rather than tutorial shortcuts. The UI is out of scope.
+**Goal:** build a working backend MVP of a large-scale ticketing platform: not a throwaway proof of concept, but trimmed in scope. Along the way, learn how professionals build a Go backend like this and the system design behind it. Use production patterns rather than tutorial shortcuts. The UI is out of scope.
 
-**Current status:** Epic 2 is done: T1–T3 merged (PRs #3, #4), T4 (k6 load test, `docs/experiments/02-booking.md`) on branch `e2-t4-load-test`, awaiting its PR. Next: AI lessons 1–2 in `~/ai-dev-learning` and AI 1, or Epic 5 (AWS); and the project rename below.
+**Current status:** Epic 2 is done: T1–T3 merged (PRs #3, #4), T4 (k6 load test, `docs/experiments/02-booking.md`) merged (PR #5, `faa4a0f`). Next: AI lessons 1–2 in `~/ai-dev-learning` and AI 1, or Epic 5 (AWS).
 
-**Reminder (deferred 2026-11-22, raised again after T3 merged; still undecided):** rename the project. A public repo named after a trademark reads as a tutorial clone. The name is in the GitHub repo, the Go module path (15 files), the DB name and user, the Docker image names, the docs, and the local folder. Claude's memory folder is keyed to the folder path, so move it too. Do it as its own `chore/rename` PR.
+**Renamed 2026-12-12:** the project is now `frontrow` (repo, Go module, database, images, docs), replacing a name that copied a trademark.
 
 ## How we work
 
@@ -17,7 +17,7 @@ Last updated: 2026-12-12
 - **Format:** diagrams for systems and flows, code snippets with a linked file name, concise text.
 - **Shipping:** each task lands through its own branch and a squash-merged PR, with `main` protected and CI required, following Marina's style (chosen 2026-11-15). The PR body says why and lists the smaller decisions. CI also runs weekly, for new vulnerabilities.
 - **Recording decisions:** decisions that are hard to reverse or architectural get a short ADR in `docs/adr/NNNN-title.md` (Context, Decision with rejected options, Consequences, "Reopen if"), listed in `docs/adr/README.md`. Smaller task decisions go in the commit or PR description. The README will get a "Key decisions" section that links to the ADRs and includes the measured numbers.
-- **Pacing:** Ticketmaster work and the AI lessons in `~/ai-dev-learning` are interleaved, and Ticketmaster is the project the lessons are applied to.
+- **Pacing:** frontrow work and the AI lessons in `~/ai-dev-learning` are interleaved, and frontrow is the project the lessons are applied to.
 - Before each experiment, the user predicts the outcome. Measure, then compare.
 - At the end of each session, update the status, epics, and session log in this file.
 
@@ -210,7 +210,7 @@ AI features that were considered and rejected:
 
 ### 2026-11-02
 
-- Chose Ticketmaster as the first project and agreed on the trimmed scope and order of work, and chose Go and AWS.
+- Chose a ticketing platform as the first project and agreed on the trimmed scope and order of work, and chose Go and AWS.
 - Built the single-service foundation: seat ownership lives in a `bookings` table with no unique constraint on `seat_id` until Epic 3. The `seed` command also runs migrations.
 - During review: moved shared HTTP helpers into `internal/httpx`, and switched database access to sqlc. The user knows SQL and wants production Go patterns, not basics.
 - Restructured the plan into epics. Decided to split into `event-api` and `booking-api` so booking can scale on its own, with no local gateway and an ALB on AWS.
