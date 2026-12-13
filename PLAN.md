@@ -1,10 +1,10 @@
 # Ticketmaster MVP: Plan
 
-Last updated: 2026-11-22
+Last updated: 2026-12-12
 
 **Goal:** build a working backend MVP of Ticketmaster: not a throwaway proof of concept, but trimmed in scope. Along the way, learn how professionals build a Go backend like this and the system design behind it. Use production patterns rather than tutorial shortcuts. The UI is out of scope.
 
-**Current status:** Epic 2 is in progress. T1 (Redis and the ports-and-adapters layout, ADR 10) and T2 (seat state, booking service, and backstop migration; ADR 11 plus its grace-period amendment) are merged (PR #3, `884e402`). T3 (the seat map API and order endpoints; ADR 12 plus an ADR 11 amendment) is merged (PR #4, `c8e7242`). Next: the user picks between T4 (k6 harness, which finishes Epic 2), AI lessons 1–2 in `~/ai-dev-learning`, and the project rename below. This `PLAN.md` update is uncommitted on `main` and rides along with the next PR.
+**Current status:** Epic 2 is done: T1–T3 merged (PRs #3, #4), T4 (k6 load test, `docs/experiments/02-booking.md`) on branch `e2-t4-load-test`, awaiting its PR. Next: AI lessons 1–2 in `~/ai-dev-learning` and AI 1, or Epic 5 (AWS); and the project rename below.
 
 **Reminder (deferred 2026-11-22, raised again after T3 merged; still undecided):** rename the project. A public repo named after a trademark reads as a tutorial clone. The name is in the GitHub repo, the Go module path (15 files), the DB name and user, the Docker image names, the docs, and the local folder. Claude's memory folder is keyed to the folder path, so move it too. Do it as its own `chore/rename` PR.
 
@@ -124,7 +124,13 @@ Tasks:
   - ✅ Step 5, prices are read from Redis (`booking:prices:{event:N}`), written by the same rebuild as the sold bitmap. Postgres is read for the real price at checkout (Epic 6). The pricing write path (sync update vs queue) waits until one exists.
   - ✅ Step 6, conversion methods on `Hold` and `Booking` replace the repeated `Order{…}` literals.
   - Defaults: 404/409/503 (`Retry-After: 1`)/401 error mapping; `X-User-ID` stands in for auth; a strict JSON body decoder.
-- [ ] T4: k6 harness and `make loadtest`, predictions, runs, `docs/experiments/02-booking.md`.
+- [x] T4: k6 harness and `make loadtest`, predictions, runs, `docs/experiments/02-booking.md`.
+  - ✅ Step 1, venue: 2,000 seats on the laptop (20k on AWS), sections with four price tiers, the top 10% "hot". A separate `loadtest` Compose environment, rebuilt every run.
+  - ✅ Step 2, buyer: polls the map through an nginx 1 s cache (CDN stand-in), picks a free seat (70% try hot first), up to 3 tries, 20% abandon, the rest pay 3–15 s and confirm. `HOLD_TTL`/`HOLD_GRACE` compress holds to 45 s + 10 s.
+  - ✅ Step 3, load: open model (arrival rate), 25 buyers per seat = 50k, spike 0→200/s in 5 s, ramp over 3 min, plus the one-seat brute force.
+  - ✅ Step 4, correctness: k6 logs outcomes; `loadverify` checks them against Postgres and Redis after holds expire.
+  - ✅ Step 5, results: predictions committed before the runs; write-up and run summaries in `docs/experiments/`.
+  - Results: 0 double-sales in every scenario; reserve p95 46–109 ms; Postgres barely touched. 6 of 8 predictions held.
 
 ### Epic 3: merged into Epic 2
 On 2026-11-14 we decided not to build an unprotected version on purpose. We already know it races, and following Marina's principle, experiments are kept for real unknowns. The race shows up as the test that the protection must pass.
@@ -239,3 +245,9 @@ AI features that were considered and rejected:
 - Designed T3 in six steps: a static layout plus a live availability endpoint; idempotent reserve via the lock owner (with a lesson on `Idempotency-Key` headers: per-intent keys, request fingerprints, double clicks); a base64 bitmap; per-seat prices, dictionary-encoded on the poll (the user reframed price as dynamic data that doesn't belong in a cached layout); prices from Redis; conversion methods for `Order`. ADR 12 and an ADR 11 amendment record them.
 - Built and merged T3 (PR #4) in one PR, reviewed with the walkthrough skill. Kept the `idx` gap check in the Postgres store after the user questioned it. Lessons along the way: user IDs (opaque, created at sign-up by an identity provider, never emails), guests (any stable ID works), and Go type switches.
 - Working rules added: present a decision's problem on its own before its options; walkthrough steps open with a TL;DR (added to the skill). Removed inspiration product names from the docs (vendors like Stripe stay). The project rename is deferred, with a reminder in the status.
+
+### 2026-12-06 to 2026-12-12
+- k6 lessons: why k6 over JMeter, AWS's Distributed Load Testing solution, open vs closed load models (coordinated omission), executors, scenarios, and k6's lifecycle (`setup` by name).
+- Designed T4 in five steps (see Epic 2). Isolated environment, laptop-scale numbers, compressed hold times.
+- Built the harness, committed predictions, then ran all four scenarios. Two harness fixes mid-way: pre-allocating k6 workers (dropped arrivals) and per-endpoint latency in the summary.
+- Working rules added: visuals first, words as labels (the user reads prose slowly); end every problem statement with a brief bullet summary; give one suggestion per question for parameter-style steps instead of options.

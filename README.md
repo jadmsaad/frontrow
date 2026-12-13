@@ -4,7 +4,7 @@
 
 A working backend for selling assigned seats, built in Go. The hard part of ticketing is the on-sale spike: millions of buyers going after the same few seats at the same moment. This project builds the system up in stages: database guarantees, then Redis holds, then a waiting room. Each stage is load-tested, and the results record what it costs and what it fixes.
 
-**Status:** Epic 1 (foundation) is done. Epic 2 is in progress: the reserve-then-confirm booking flow and the seat map API are built, with Redis holds in front of a Postgres guarantee that each seat is sold once. Next is the k6 load-test harness.
+**Status:** Epics 1 (foundation) and 2 (booking) are done: reserve-then-confirm with Redis holds in front of a Postgres guarantee that each seat is sold once, a seat map API, and a k6 load test. Next is deployment to AWS.
 
 ## Architecture
 
@@ -40,7 +40,11 @@ Each decision has an ADR with the options we rejected and what would make us rev
 - **Reserve, then confirm; Postgres has the final say** ([ADR 11](docs/adr/0011-booking-flow.md)). Holds and seat state live in Redis, so the on-sale spike never reaches the database. A unique constraint on `bookings.seat_id` still guarantees one booking per seat if a Redis lock expires or is lost in a failover.
 - **The seat map is a static layout plus a small live poll** ([ADR 12](docs/adr/0012-seat-map-api.md)). The layout is cached at the CDN for a day. Availability is a bitmap and prices are dictionary-encoded, so the 1-second poll stays at about 13 KB for a stadium.
 
-Measured results from the load tests will be added here as each epic lands.
+### Measured results
+
+| Load test | Result |
+|---|---|
+| [Booking under an on-sale spike](docs/experiments/02-booking.md) (laptop: 2,000 seats, 50,000 buyers, 200 arrivals/s) | 0 double-sales in every scenario · reserve p95 46–109 ms · 99% of seat-map polls served from cache · almost no Postgres pool waits |
 
 ## Run it locally
 
@@ -73,6 +77,7 @@ To run everything in containers, the way it runs in production, use `make up-all
 | `make ci` | The same checks as CI, except the Docker builds |
 | `make generate` | Regenerate sqlc code after changing queries or migrations |
 | `make reset` | Wipe all data, including bookings, and re-seed |
+| `make loadtest SCENARIO=…` | Load-test a fresh, separate environment with k6 (`one-seat`, `uniform`, `skewed`, `ramp`); needs `brew install k6` |
 
 ## Repository layout
 
@@ -99,7 +104,7 @@ Inside each service, the domain package (`event`, `booking`) holds the types and
 | Epic | What it shows |
 |---|---|
 | 1. Foundation | Services, schemas, migrations, tests, CI ✅ |
-| 2. Booking | Reserve a seat with a time-limited hold, then complete. Postgres guarantees one booking per seat, a concurrency test proves it, and a k6 harness measures the flow |
+| 2. Booking | Reserve a seat with a time-limited hold, then confirm. Postgres guarantees one booking per seat, a concurrency test proves it, and a k6 load test measures the flow ✅ |
 | 5. AWS | Terraform, ECS Fargate, RDS, ALB, and the load test repeated in the cloud |
 | 6. Payments | Stripe checkout, webhooks that are safe to process twice, refunds for payments that arrive late |
 | 7. Failure testing | Kill Redis or a service mid-checkout, and fail over RDS |

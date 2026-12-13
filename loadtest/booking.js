@@ -62,7 +62,9 @@ function arrivals(rampSeconds) {
     exec: 'buyer',
     startRate: 0,
     timeUnit: '1s',
-    preAllocatedVUs: 500,
+    // Every worker is created before the first buyer arrives: creating them
+    // mid-spike is slow, and buyers arriving meanwhile get dropped.
+    preAllocatedVUs: num('PRE_VUS', 1500),
     maxVUs: MAX_VUS,
     stages: [
       { duration: `${rampSeconds}s`, target: PEAK_RATE },
@@ -94,6 +96,11 @@ const thresholds = {
   // k6 couldn't start buyers on time: the laptop, not the system, was the limit.
   dropped_iterations: ['count==0'],
 };
+// One always-true threshold per endpoint: it only makes k6 report each
+// endpoint's latency separately, and never fails a run.
+for (const name of ['availability', 'reserve', 'confirm']) {
+  thresholds[`http_req_duration{name:${name}}`] = ['max>=0'];
+}
 if (SCENARIO === 'one-seat') {
   // Exactly one contender may get the seat.
   thresholds.buyers_confirmed = ['count==1'];

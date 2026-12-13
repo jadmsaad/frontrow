@@ -1,0 +1,6 @@
+db_pool_acquire_duration_seconds_total 0.00852071
+db_pool_acquired_conns 0
+db_pool_acquires_total 13
+db_pool_empty_acquires_total 1
+db_pool_idle_conns 1
+db_pool_max_conns 20
