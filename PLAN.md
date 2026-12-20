@@ -177,7 +177,7 @@ Each one follows the light version of the AI project approach in `~/ai-dev-learn
 
 ### AI 1: Natural-language search
 
-Turn a query like "jazz this weekend under $50 near downtown" into structured filters, then run them through the real event search. The model only produces filters, so it can't invent events, prices, or availability.
+Turn a query like "low key jazz in Chicago this weekend under $50" into hard filters (dates, category, city, price) plus a vibe that ranks results by meaning. Scope: [docs/ai/search-scope.md](docs/ai/search-scope.md). The model only produces filters, so it can't invent events, prices, or availability.
 
 - **When:** after Epic 2. The filters run as a Postgres query in `event-api` at first. Epic 8 later swaps in Elasticsearch behind the same filter type, without changing the AI part.
 - **Lessons first:** lessons 1–2 (purpose, scoping) are applied to this feature.
