@@ -1,10 +1,10 @@
 # frontrow: Plan
 
-Last updated: 2026-12-12
+Last updated: 2026-12-13
 
 **Goal:** build a working backend MVP of a large-scale ticketing platform: not a throwaway proof of concept, but trimmed in scope. Along the way, learn how professionals build a Go backend like this and the system design behind it. Use production patterns rather than tutorial shortcuts. The UI is out of scope.
 
-**Current status:** Epic 2 is done: T1–T3 merged (PRs #3, #4), T4 (k6 load test, `docs/experiments/02-booking.md`) merged (PR #5, `faa4a0f`). Next: AI lessons 1–2 in `~/ai-dev-learning` and AI 1, or Epic 5 (AWS).
+**Current status:** Epic 2 is done: T1–T3 merged (PRs #3, #4), T4 (k6 load test, `docs/experiments/02-booking.md`) merged (PR #5, `faa4a0f`). Decided 2026-12-13: AI first, then AWS. Next: AI lessons 1–2 in `~/ai-dev-learning` (purpose, scoping), then AI 1 (natural-language search), then Epic 5, which deploys AI 1 too.
 
 **Renamed 2026-12-12:** the project is now `frontrow` (repo, Go module, database, images, docs), replacing a name that copied a trademark.
 
@@ -141,6 +141,13 @@ On 2026-11-15 we decided to build holds as part of the booking flow rather than 
 ### Epic 5: AWS deployment
 Set up the billing alert, write the Terraform, deploy both services, and repeat the load test. See "AWS cost rules."
 
+Notes from 2026-12-13 (not yet decided as an epic):
+- Shape: CloudFront → ALB (public) → ECS on Fargate (event-api, booking-api) → RDS Postgres + ElastiCache (primary + replica), all in one VPC across 2 AZs. Plus ECR, Secrets Manager (DB passwords, the Claude API key for AI 1), CloudWatch Logs, a Terraform state bucket, a one-off migration task (ADR 6), and GitHub Actions deploying through OIDC (no stored keys).
+- CloudFront is needed after all: ADR 12's seat map assumes a CDN, so the load test isn't realistic without it. API Gateway isn't: per-request pricing and a 10k req/s default limit don't suit an on-sale spike (ADR 7).
+- Security groups chain by reference: ALB ← anyone on 443; tasks ← only the ALB's group on 8080; RDS/Redis ← only the tasks' group.
+- Decisions for the epic: tasks in private subnets with a NAT gateway (two locks, ~$65/month) vs public subnets locked by security groups (one lock, $0); how the admin logs in (IAM Identity Center creates an AWS Organization, which ends Free Tier credits immediately).
+- Pass lines: ① `terraform apply` and migrations succeed ② smoke `curl`s through CloudFront ③ tasks, RDS, and Redis unreachable from outside ④ `make loadtest` at 20k seats passes `loadverify` ⑤ `terraform destroy` leaves nothing running.
+
 ### Epic 6: Payments (Stripe)
 Checkout, webhooks, duplicate handling, and refunds for payments that arrive late.
 
@@ -204,7 +211,8 @@ AI features that were considered and rejected:
 - Set up a budget alert before creating anything else.
 - Don't use a NAT gateway.
 - Run `terraform destroy` at the end of every session.
-- Rough estimate: $60-120 a month if left running, or a few dollars a month if run only during sessions. Check current pricing before deploying.
+- Rough estimate (2026-12-13, us-east-1): ~$0.18/hour, so ~$130 a month if left running, or ~$20–30 for the whole epic if destroyed after each session (load-test hours included). Public IPv4 addresses cost $0.005/hour each, which adds up. Check current pricing before deploying.
+- New accounts get up to $200 in Free Tier credits; joining an AWS Organization ends them. Budget alert: $20/month, at 50%, 80%, and 100%, plus a forecast alert.
 
 ## Session log
 
@@ -251,3 +259,10 @@ AI features that were considered and rejected:
 - Designed T4 in five steps (see Epic 2). Isolated environment, laptop-scale numbers, compressed hold times.
 - Built the harness, committed predictions, then ran all four scenarios. Two harness fixes mid-way: pre-allocating k6 workers (dropped arrivals) and per-endpoint latency in the summary.
 - Working rules added: visuals first, words as labels (the user reads prose slowly); end every problem statement with a brief bullet summary; give one suggestion per question for parameter-style steps instead of options.
+
+### 2026-12-12 to 2026-12-13
+- Merged T4 (PR #5) after bumping Go to 1.27.5 for GO-2026-7038 (`encoding/json`), which govulncheck flagged in CI. Epic 2 is done.
+- Renamed the project to `frontrow` (PR #6): Go module, local DB name and user, Docker images, docs, the GitHub repo, and the local folder (`~/frontrow`). `compose.yaml` now pins `name: frontrow`, so the dev volume no longer depends on the folder name.
+- AWS lessons ahead of Epic 5: root user vs admin login, ECS (orchestrator) vs Fargate (managed compute) vs EC2 (self-managed), CloudFront vs API Gateway vs ALB, public and private subnets, Internet vs NAT gateways (stateful replies), security groups (per-ENI firewalls enforced by the host, chained by group reference), and cost (see Epic 5 notes and the cost rules).
+- Decided: AI lessons and AI 1 before Epic 5, so the first deployment includes the AI feature.
+- Working rule added: every commit ask includes the suggested commit message.
