@@ -40,8 +40,8 @@ Without AI, buyers pick the genre and description fields themselves, which is th
 ```
 GET /events/search?q=low key date this weekend under $50
         │
-        ├─► LLM ──────► { from: Sat, to: Sun, max_price: 5000, genre: null,
-        │                 vibe: "low key, intimate, date", backup_genres: [...] }
+        ├─► LLM ──────► { from: Sat, to: Sun, max_price: 5000, category: null,
+        │                 vibe: "low key, intimate, date", backup_keywords: [...] }
         │               validated in code (dates, enums, prices ≥ 0)
         │
         ├─► embed raw query ─► vector          (in parallel with the LLM call)
@@ -53,7 +53,7 @@ SQL WHERE <filters>  ORDER BY embedding <=> vector  LIMIT 20
 real events only: the model shapes the query, it never produces events
 ```
 
-Data the `events` table needs first: `description`, `genre`, `min_price`, and an `embedding` column (pgvector). Events are embedded when written, not at search time.
+Data the `events` table needs first: `description`, `category`, `city`, `min_price_cents` (a copy, [ADR 13](../adr/0013-search-read-model-min-price.md)), and an `embedding` column (pgvector). Events are embedded when written, not at search time.
 
 ## Constraints
 
@@ -83,10 +83,10 @@ Why these numbers:
 
 ## Requirements
 
-- **R1** Given "jazz this weekend under $50", when searched, then every result is jazz, on Saturday or Sunday, with a minimum price ≤ $50.
+- **R1** Given "jazz this weekend under $50", when searched, then every result is music, on Saturday or Sunday, with a minimum price ≤ $50, and jazz events rank first (jazz is a vibe term, not a category).
 - **R2** Given "low key date night", when searched, then no hard filters are invented, and results are ranked by vibe (e.g. a book reading, local stand-up, an aquarium, a museum, a crafting or painting lesson).
 - **R3** Given "jazz on Mars for $1", when searched, then the unknown place is dropped by validation; if the remaining filters match nothing, they are relaxed and the response says there was no exact match.
-- **R4** Given the embedding provider is down, when searched, then results use the filters plus the LLM's backup genres and keywords.
+- **R4** Given the embedding provider is down, when searched, then results use the filters plus the LLM's backup keywords.
 - **R5** Given the LLM provider is down or slower than 2 s, when searched, then the response is popular upcoming events with a notice, never an error.
 
 ## Business case
@@ -123,7 +123,7 @@ Out: seat-level asks ("good view"), which need seat-quality data.
 
 ## Evaluation plan
 
-- **Catalog:** ~200 generated events with descriptions, designed for coverage (genre × vibe × price band × day/time), with some terse, promotional, or incomplete descriptions for realism. Doubles as seed data.
+- **Catalog:** ~200 generated events with descriptions, designed for coverage (category × vibe × price band × day part; see [AI1-01](changes/01-catalog.md)), with some terse, promotional, or incomplete descriptions for realism. Doubles as seed data.
 - **Filters test:** labelled queries with the filters each should produce, a fixed "today", scored per field; invented filters counted separately.
 - **Vibe test:** generated known-item queries (paraphrased, not reusing the description's words), scored by recall@5 and MRR; an LLM judge grades the top 5 against a rubric, checked against 20 human-graded queries.
 - **Baseline:** the same queries through keyword search, to show vibe ranking earns its cost.

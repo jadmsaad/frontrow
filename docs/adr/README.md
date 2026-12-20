@@ -16,3 +16,4 @@ An ADR records a decision that is hard to reverse or that shapes the architectur
 | 10 | [Ports-and-adapters package layout inside each service](0010-ports-and-adapters-layout.md) | Accepted |
 | 11 | [Booking flow: Redis holds and seat state in front of a Postgres backstop](0011-booking-flow.md) | Accepted |
 | 12 | [Seat map API: a static layout, plus live availability and prices as encoded arrays](0012-seat-map-api.md) | Accepted |
+| 13 | [Search filters on a copy of the minimum price, kept in event-api](0013-search-read-model-min-price.md) | Accepted |
